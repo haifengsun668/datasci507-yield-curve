@@ -1,0 +1,37 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\graphicspath{{../figures/}}
+\newcommand{\tabpath}{../results/}
+
+\begin{document}
+
+\title{Where Do LSTMs and Time-Series Foundation Models Beat the Random Walk? Evidence from U.S.\ Treasury Yield Curve Forecasting}
+
+\author{\IEEEauthorblockN{Haifeng Sun}
+\IEEEauthorblockA{\textit{DATASCI 507, University of Michigan}\\
+Ann Arbor, MI, USA}}
+
+\maketitle
+
+\begin{abstract}
+\input{abstract}
+\end{abstract}
+
+\begin{IEEEkeywords}
+yield curve, forecasting, random walk, Diebold--Mariano test, LSTM, Chronos, foundation models
+\end{IEEEkeywords}
+
+\input{body_intro_method}
+\input{body_results}
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

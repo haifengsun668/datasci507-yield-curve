@@ -1,0 +1,66 @@
+\section{Results}
+\subsection{Experimental Pipeline}
+The pipeline (Python: pandas, statsmodels, PyTorch, Hugging Face \texttt{chronos-forecasting}) is fully scripted: \texttt{run\_baselines.py}, \texttt{tune\_lstm.py}, \texttt{run\_lstm.py} and \texttt{run\_chronos.py} each write a long table of forecasts (model, origin, horizon, maturity, quantiles), and \texttt{evaluate.py} joins them with realised yields, enforces a common evaluation sample across models, and produces every table and figure in this paper. Benchmarks and the LSTM run in about 5 minutes on four CPU cores; the Chronos models (zero-shot inference plus five LoRA refits) take 19.5 minutes on a laptop CPU.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_subperiod.pdf}
+\caption{Curve-level RMSE relative to RW by sub-period, $h=1$ and $h=12$ ($^{*}$: DM one-sided $p<0.10$).}
+\label{fig:sub}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_cssed.pdf}
+\caption{Cumulative squared-error difference vs.\ RW; rising segments mean the model beats the RW. Shaded: GFC, COVID, 2022--23 hikes.}
+\label{fig:cssed}
+\end{figure}
+
+\subsection{Overall Accuracy against the Random Walk}
+Table~\ref{tab:curve} reports the curve-level RMSE ratio relative to the RW. Three findings stand out. \emph{First}, the classical models confirm the folklore~\cite{duffee2002}: AR(1) and VAR(1) are statistically indistinguishable from the RW, and Diebold--Li with AR(1) factors is significantly \emph{worse} at short horizons (12\% higher RMSE at $h=1$); DL-VAR reaches a 5\% gain at $h=12$, without significance. \emph{Second}, the LSTM is the only model that significantly beats the RW one month ahead (ratio 0.962, DM one-sided $p=0.004$), but its edge fades at $h=6$ and turns into a 9\% loss at $h=12$. \emph{Third}, the Chronos foundation models show the mirror-image pattern: they lose at $h=1$ but win at medium and long horizons, with zero-shot Chronos-Bolt reducing RMSE by 7\%, 11\% and 13\% at $h=3,6,12$ ($p=0.044$ at $h=12$). Because LSTM and Chronos errors are complementary, the equal-weight combination ML-Avg beats the RW at \emph{every} horizon (ratios 0.94, 0.92, 0.91, 0.91; $p\le0.07$) and is never significantly worse than the RW at any maturity.
+
+\begin{table*}[t]
+\centering
+\caption{Curve-level RMSE relative to the random walk (pooled over 9 maturities, targets 2005--2026). Bold: lower than RW with DM one-sided $p<0.10$ ($^{*}p<0.10$, $^{**}p<0.05$, $^{***}p<0.01$). W/L: number of the 9 maturities in which the model is significantly better/worse than RW at the 5\% level.}
+\label{tab:curve}
+\small
+\input{\tabpath table_curve.tex}
+\end{table*}
+
+\subsection{Where Do the Models Beat the Random Walk?}
+\textbf{By maturity and horizon.} Fig.~\ref{fig:heat} decomposes the result. The gains of both learned model families are concentrated at the \emph{short end} of the curve (3M--1Y). The LSTM lowers RMSE by 9--11\% for 3M, 6M and 1Y yields at $h=1$ and by 6--14\% at $h=3$ ($p<0.10$). Chronos models lower short-end RMSE by 11--27\% at $h=3$--$12$, e.g.\ Bolt-ZS attains 0.73 for the 3M yield at $h=6$ and 0.77 at $h=12$ (both $p<0.05$). Short rates are anchored by the federal funds rate and move in persistent, trending episodes when the Fed changes course; both model families exploit this momentum, whereas the RW by construction cannot. At the long end (5Y--30Y) yields behave much closer to a martingale: no model beats the RW significantly at $h\le6$, and only Bolt-ZS achieves small significant gains for 5Y--10Y at $h=12$ (4--7\%).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.84\textwidth]{fig_heatmap.pdf}
+\caption{RMSE relative to the random walk by model (rows), maturity (columns) and horizon (panels). Blue: model beats RW; red: RW better. $^{*}$/$^{**}$: DM one-sided $p<0.10$/$0.05$ (bold).}
+\label{fig:heat}
+\end{figure*}
+
+\textbf{By regime.} Fig.~\ref{fig:sub} repeats the curve-level comparison within seven sub-periods, and Fig.~\ref{fig:cssed} shows when the gains accrue. The wins are episodic rather than steady. The LSTM's one-month edge comes from turning points in monetary policy: it beats the RW during the GFC (0.95), COVID (0.95) and especially the 2022--23 hiking cycle (0.90), and is on par with the RW in the calm ZLB and normalisation years. Chronos and ML-Avg earn most of their long-horizon gains in the same hiking cycle (ML-Avg 0.79 at $h=6$, 0.88 at $h=12$) and in the 2005--07 tightening; the CSSED curves for the 3M yield jump upward precisely in 2008 and 2022, when the Fed moved rates quickly in one direction. Conversely, after the hiking cycle ended (2023--26) trend-following forecasts overshoot and all learned models lose to the RW at $h=6$ (ratios 1.10--1.20), and during the ZLB the RW is essentially unbeatable because short yields were pinned at zero. For the 10Y yield the CSSED curves of all models stay within a few pp$^2$ of zero, confirming that long rates are close to unpredictable.
+
+
+
+\textbf{Zero-shot vs.\ fine-tuned and multivariate Chronos.} Domain adaptation helps only modestly. LoRA fine-tuning of the multivariate Chronos-2 lowers its RMSE ratio from 0.926 to 0.914 at $h=6$ and from 0.919 to 0.898 at $h=12$, but hurts at $h=1$ (1.045 to 1.092); the small zero-shot Bolt model remains the most accurate single model at long horizons. Joint forecasting with covariates (C2-ZS-MV) does not improve on univariate Chronos-2 (C2-ZS) in point accuracy. With only 180--420 monthly observations per refit, the pretrained prior appears more valuable than what fine-tuning can add.
+
+\textbf{Uncertainty.} Chronos' 80\% intervals are reasonably calibrated: empirical coverage is 0.80--0.86 for Bolt-ZS at all horizons. Univariate Chronos-2 under-covers at $h=1$ (0.73), whereas its multivariate and fine-tuned versions are close to nominal at $h=1$ (0.81, 0.80) and slightly too narrow at $h=12$ (0.75--0.76).
+
+\subsection{Robustness}
+Table~\ref{tab:robust} re-evaluates the curve-level comparison (i) on targets from 2010 onward only, (ii) under absolute-error loss, and (iii) with the benchmarks re-estimated on a rolling 15-year window. The ranking is unchanged: the LSTM still beats the RW at $h=1$ after 2010 (0.962, $p=0.022$) and under MAE (0.976, $p=0.07$); Bolt-ZS, C2-FT-MV and ML-Avg keep 8--10\% gains at $h=12$ under both checks, although the shorter post-2010 sample lowers their significance; rolling windows make every benchmark worse. Finally, because AR(1) and VAR(1) nest the RW, we apply the Clark--West test~\cite{clark2007}: it detects predictive content in the VAR(1) at $h=1$ and $h=12$ ($p<0.001$ and $p=0.02$) that is swamped by estimation noise in its MSPE, but none in the univariate AR(1).
+
+\begin{table}[!t]
+\centering
+\caption{Robustness: curve-level RMSE (MAE) relative to RW. Bold/stars as in Table~\ref{tab:curve}.}
+\label{tab:robust}
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\input{\tabpath table_robust.tex}
+\end{table}
+
+\section{Conclusion}
+We compared ten forecasting models of the U.S.\ Treasury curve over 2005--2026 under a strict pseudo out-of-sample design, judging every model against the random walk with Diebold--Mariano tests. The answer to \emph{where} deep learning and foundation models beat the RW is specific: (i) at the \emph{short end} of the curve (3M--1Y), where an LSTM lowers one-month RMSE by about 10\% and zero-shot Chronos lowers 3--12-month RMSE by up to 27\%; (ii) at \emph{different horizons}---the LSTM at $h=1$ (curve ratio 0.962, $p=0.004$), Chronos at $h\ge3$ (Bolt-ZS 0.869 at $h=12$, $p=0.044$); and (iii) in \emph{regimes of fast monetary-policy moves}, above all the 2008 easing and the 2022--23 hiking cycle. An equal-weight combination of the learned models beats the RW at all four horizons by 6--9\%. Long-maturity yields remain close to a random walk, learned models lose when the policy cycle turns, and the classical Diebold--Li models do not beat the RW significantly at any horizon in our sample.
+
+\textbf{Limitations.} Monthly data limit the sample (262 test origins with overlapping multi-step errors), so many DM tests have low power, and we do not correct for multiple comparisons across the 360 model--maturity--horizon cells; the DM test is also conservative for models nesting the RW~\cite{clark2007}. LSTM hyper-parameters were tuned on one short validation window, and LoRA fine-tuning used a fixed small number of steps. Future work could use daily data, model-confidence sets, known-future covariates such as FOMC dates for Chronos-2, and regime-aware combinations that switch between the RW and learned models.
+
+\section*{Acknowledgment}
+Generative AI (Claude, Anthropic) assisted with code scaffolding, debugging and copy-editing; all design decisions, results and references were checked by the author.

@@ -1,0 +1,15 @@
+__pycache__/
+.venv/
+results/chronos2_ft/
+report/*.aux
+report/*.log
+report/*.bbl
+report/*.blg
+report/*.out
+.DS_Store
+results/run_chronos.log
+report/*.toc
+report/*.synctex.gz
+report/*.fls
+report/*.fdb_latexmk
+github_link.txt
